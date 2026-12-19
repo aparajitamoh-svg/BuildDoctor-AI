@@ -1,0 +1,14 @@
+venv/
+__pycache__/
+*.py[cod]
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+adaption_qwen3_6_27b_cpp_build_failure_diagno_7ddce960/
+*.tgz
+*.safetensors
+*.log
+.DS_Store
+app_backup.py

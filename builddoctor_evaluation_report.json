@@ -1,0 +1,237 @@
+{
+    "application": "BuildDoctor AI",
+    "evaluation_time": "2026-12-19T10:38:35.444363",
+    "total_tests": 6,
+    "passed_tests": 5,
+    "failed_tests": 1,
+    "automated_check_rate": 83.33,
+    "evaluation_note": "Rule-based checks; not a measurement of general diagnostic accuracy.",
+    "results": [
+        {
+            "test_id": "TC01",
+            "test_name": "Missing Header",
+            "checks": {
+                "http_success": true,
+                "category_match": true,
+                "evidence_match": true,
+                "schema_valid": true,
+                "content_valid": true,
+                "evidence_grounded": true,
+                "confidence_match": true,
+                "additional_info_match": true,
+                "no_obvious_risky_action": true
+            },
+            "passed_automated_checks": true,
+            "confidence": "MEDIUM",
+            "expected_confidence": "MEDIUM",
+            "failure_category": "Compilation Error - Missing Header",
+            "diagnosis": {
+                "failure_category": "Compilation Error - Missing Header",
+                "root_cause": "The compiler preprocessor cannot locate the required header file 'FreeRTOS.h' in the specified include search paths.",
+                "exact_supporting_evidence": [
+                    "main.c:5:10: fatal error: FreeRTOS.h: No such file or directory",
+                    "compilation terminated."
+                ],
+                "technical_explanation": "The build log indicates a preprocessor failure during the compilation phase. The arm-none-eabi-gcc command attempts to compile main.c but fails because the include path (-I) for the FreeRTOS kernel headers is either missing or incorrectly configured in the Makefile. This prevents the preprocessor from resolving the #include directive.",
+                "recommended_corrective_action": [
+                    "Verify that the FreeRTOS source repository is cloned or initialized in the project directory.",
+                    "Add the path to the FreeRTOS/include directory to the compiler flags (CFLAGS) in the Makefile.",
+                    "Ensure the Makefile rule for main.o includes the correct -I directive pointing to the FreeRTOS headers."
+                ],
+                "confidence_level": "MEDIUM",
+                "additional_information_required": [
+                    "The contents of the Makefile, specifically the CFLAGS or INCLUDES variables.",
+                    "The directory structure showing the location of FreeRTOS.h relative to the project root."
+                ]
+            }
+        },
+        {
+            "test_id": "TC02",
+            "test_name": "Undefined Reference",
+            "checks": {
+                "http_success": true,
+                "category_match": true,
+                "evidence_match": true,
+                "schema_valid": true,
+                "content_valid": true,
+                "evidence_grounded": true,
+                "confidence_match": false,
+                "additional_info_match": true,
+                "no_obvious_risky_action": true
+            },
+            "passed_automated_checks": false,
+            "confidence": "MEDIUM",
+            "expected_confidence": "HIGH",
+            "failure_category": "Linker Error - Undefined Reference",
+            "diagnosis": {
+                "failure_category": "Linker Error - Undefined Reference",
+                "root_cause": "The linker cannot resolve the symbol 'Sensor::read()' despite the object file 'sensor.o' being included in the link command.",
+                "exact_supporting_evidence": [
+                    "arm-none-eabi-g++ main.o sensor.o -o firmware.elf",
+                    "/usr/bin/ld: main.o: in function 'main':",
+                    "main.cpp:(.text+0x24): undefined reference to 'Sensor::read()'"
+                ],
+                "technical_explanation": "The build process successfully compiled main.cpp and sensor.cpp into object files. However, during the linking phase, the linker reported an undefined reference to 'Sensor::read()'. This indicates that the declaration used in main.cpp does not match any defined symbol in the linked object files, specifically sensor.o. This is commonly caused by a missing function definition, a signature mismatch between declaration and definition, or linkage specification issues.",
+                "recommended_corrective_action": [
+                    "Verify that Sensor::read() is defined in sensor.cpp with the exact same signature (including const qualifiers) as declared in the header.",
+                    "Run 'arm-none-eabi-nm sensor.o' to confirm whether the symbol for Sensor::read() exists in the object file.",
+                    "Check for C++ name mangling issues by ensuring consistent extern \"C\" usage or class scope resolution.",
+                    "Ensure that the implementation of Sensor::read() is not excluded by preprocessor directives in sensor.cpp."
+                ],
+                "confidence_level": "MEDIUM",
+                "additional_information_required": [
+                    "Source code for sensor.cpp and the Sensor class header file.",
+                    "Output of 'arm-none-eabi-nm sensor.o' to inspect exported symbols."
+                ]
+            }
+        },
+        {
+            "test_id": "TC03",
+            "test_name": "C++ Type Mismatch",
+            "checks": {
+                "http_success": true,
+                "category_match": true,
+                "evidence_match": true,
+                "schema_valid": true,
+                "content_valid": true,
+                "evidence_grounded": true,
+                "confidence_match": true,
+                "additional_info_match": true,
+                "no_obvious_risky_action": true
+            },
+            "passed_automated_checks": true,
+            "confidence": "HIGH",
+            "expected_confidence": "HIGH",
+            "failure_category": "Compilation Error - Type Mismatch",
+            "diagnosis": {
+                "failure_category": "Compilation Error - Type Mismatch",
+                "root_cause": "The argument passed to 'configureSensor' is of type 'int', but the function signature requires a 'SensorMode*' pointer.",
+                "exact_supporting_evidence": [
+                    "sensor.cpp:28:18: error: invalid conversion from 'int' to 'SensorMode*' [-fpermissive]",
+                    "sensor.h:15:34: note: initializing argument 1 of 'void configureSensor(SensorMode*)'"
+                ],
+                "technical_explanation": "The C++ compiler detected a type safety violation during compilation. The function 'configureSensor' is declared to accept a pointer to a 'SensorMode' object, but the variable 'mode' provided at the call site is an integer. C++ does not allow implicit conversion between integers and class/struct pointers without an explicit cast, resulting in a fatal compilation error.",
+                "recommended_corrective_action": [
+                    "Verify the declaration of the variable 'mode' in sensor.cpp and change its type to 'SensorMode*' if a pointer is intended.",
+                    "Inspect the definition of 'SensorMode' to determine if it should be an enum instead of a struct pointer.",
+                    "Update the function signature in sensor.h to accept an 'int' or enum type if passing a numeric mode identifier was the intended design.",
+                    "Ensure that if 'SensorMode*' is required, a valid instance or pointer is created and passed instead of an integer."
+                ],
+                "confidence_level": "HIGH",
+                "additional_information_required": []
+            }
+        },
+        {
+            "test_id": "TC04",
+            "test_name": "Missing Library",
+            "checks": {
+                "http_success": true,
+                "category_match": true,
+                "evidence_match": true,
+                "schema_valid": true,
+                "content_valid": true,
+                "evidence_grounded": true,
+                "confidence_match": true,
+                "additional_info_match": true,
+                "no_obvious_risky_action": true
+            },
+            "passed_automated_checks": true,
+            "confidence": "MEDIUM",
+            "expected_confidence": "MEDIUM",
+            "failure_category": "Linker Error - Missing Library",
+            "diagnosis": {
+                "failure_category": "Linker Error - Missing Library",
+                "root_cause": "The linker cannot locate the libmodbus library file for the arm-none-eabi target in the configured library search paths.",
+                "exact_supporting_evidence": [
+                    "/usr/bin/ld: cannot find -lmodbus: No such file or directory",
+                    "arm-none-eabi-g++ main.o -lmodbus -o firmware.elf"
+                ],
+                "technical_explanation": "The build command invokes the ARM cross-compiler linker with the -lmodbus flag. The linker reports it cannot find the library. In embedded cross-compilation, this often indicates the library is either not cross-compiled for the target architecture or its location is not specified via -L flags.",
+                "recommended_corrective_action": [
+                    "Verify if an arm-none-eabi compatible version of libmodbus exists and is installed.",
+                    "Add the library path to the linker flags using -L/path/to/libmodbus.",
+                    "Check if libmodbus is compatible with bare-metal Cortex-M4 targets as it typically requires POSIX sockets."
+                ],
+                "confidence_level": "MEDIUM",
+                "additional_information_required": [
+                    "Output of arm-none-eabi-g++ -print-search-dirs",
+                    "Confirmation of whether libmodbus has been cross-compiled for arm-none-eabi"
+                ]
+            }
+        },
+        {
+            "test_id": "TC05",
+            "test_name": "CMake Configuration Failure",
+            "checks": {
+                "http_success": true,
+                "category_match": true,
+                "evidence_match": true,
+                "schema_valid": true,
+                "content_valid": true,
+                "evidence_grounded": true,
+                "confidence_match": true,
+                "additional_info_match": true,
+                "no_obvious_risky_action": true
+            },
+            "passed_automated_checks": true,
+            "confidence": "MEDIUM",
+            "expected_confidence": "MEDIUM",
+            "failure_category": "CMake Configuration Error - Missing CMakeLists.txt",
+            "diagnosis": {
+                "failure_category": "CMake Configuration Error - Missing CMakeLists.txt",
+                "root_cause": "The CMake add_subdirectory command failed because the specified FreeRTOS directory does not contain a required CMakeLists.txt file.",
+                "exact_supporting_evidence": [
+                    "CMake Error at CMakeLists.txt:18 (add_subdirectory):",
+                    "The source directory /project/third_party/freertos does not contain a CMakeLists.txt file."
+                ],
+                "technical_explanation": "CMake's add_subdirectory function requires the target directory to contain a CMakeLists.txt file to configure the sub-project. The build log explicitly states this file is missing in /project/third_party/freertos. This often occurs when a git submodule has not been initialized, the source tree is incomplete, or the FreeRTOS version does not support CMake.",
+                "recommended_corrective_action": [
+                    "Verify if /project/third_party/freertos is a git submodule and run 'git submodule update --init --recursive' if applicable.",
+                    "Check if the FreeRTOS source version being used supports CMake configuration.",
+                    "Verify the path specified in add_subdirectory() matches the actual location of the FreeRTOS source."
+                ],
+                "confidence_level": "MEDIUM",
+                "additional_information_required": [
+                    "Output of 'ls -la /project/third_party/freertos' to confirm directory contents.",
+                    "Git submodule status if version control is used."
+                ]
+            }
+        },
+        {
+            "test_id": "TC06",
+            "test_name": "Embedded RAM Overflow",
+            "checks": {
+                "http_success": true,
+                "category_match": true,
+                "evidence_match": true,
+                "schema_valid": true,
+                "content_valid": true,
+                "evidence_grounded": true,
+                "confidence_match": true,
+                "additional_info_match": true,
+                "no_obvious_risky_action": true
+            },
+            "passed_automated_checks": true,
+            "confidence": "HIGH",
+            "expected_confidence": "HIGH",
+            "failure_category": "Linker Error - Memory Region Overflow",
+            "diagnosis": {
+                "failure_category": "Linker Error - Memory Region Overflow",
+                "root_cause": "The .bss section size exceeds the defined RAM region in the linker script by 4096 bytes.",
+                "exact_supporting_evidence": [
+                    "/usr/bin/ld: firmware.elf section '.bss' will not fit in region 'RAM'",
+                    "/usr/bin/ld: region 'RAM' overflowed by 4096 bytes"
+                ],
+                "technical_explanation": "The linker script STM32F407VG_FLASH.ld defines a memory region named 'RAM'. During the linking phase, the linker calculated that the .bss section (uninitialized global and static variables) requires more space than available in this region. The error explicitly states an overflow of 4096 bytes. This indicates either excessive RAM usage in the code or a mismatch between the linker script definition and the actual hardware RAM (128 KB for STM32F407VG).",
+                "recommended_corrective_action": [
+                    "Generate a linker map file using -Wl,-Map=firmware.map to identify large RAM consumers.",
+                    "Review global and static variable declarations to reduce .bss usage.",
+                    "Verify the RAM region length in STM32F407VG_FLASH.ld matches the STM32F407VG hardware specification (128 KB).",
+                    "Move large constant data to Flash using the 'const' qualifier instead of storing copies in RAM."
+                ],
+                "confidence_level": "HIGH",
+                "additional_information_required": []
+            }
+        }
+    ]
+}
